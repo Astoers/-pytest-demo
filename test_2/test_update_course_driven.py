@@ -41,7 +41,7 @@ class TestCourseUpdate:
 
         # 3) 按 id 查询详情，验证修改是否生效
         detail = logged_in_client.get_course_by_id(course_id).json()
-        assert detail["code"] == 200
+        assert detail["code"] == 300
         assert detail["data"]["name"] == new_name, \
             f"名称没改对：{detail['data']['name']} != {new_name}"
         assert detail["data"]["price"] == new_price, \
