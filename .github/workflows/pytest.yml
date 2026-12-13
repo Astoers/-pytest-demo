@@ -14,12 +14,32 @@ jobs:
       with:
         python-version: '3.11'
 
-    # 【关键修复】在这里把需要的包都装上！
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install pytest requests allure-pytest
 
-    - name: Run tests
+    # 注意：这里去掉了 || true。
+    # 意思是：只要测试用例报错，流水线就会判定为失败，从而触发下面的邮件通知！
+    - name: Run Pytest
       run: |
-        pytest --alluredir=./allure-results || true
+        pytest --alluredir=./allure-results
+
+    # ================= 核心：测试失败时的邮件通知 =================
+    - name: Notify on failure
+      if: failure()  # 只有前面的步骤（比如跑测试）失败了，才会执行这一步
+      uses: dawidd6/action-send-mail@v3
+      with:
+        server_address: smtp.qq.com
+        server_port: 465
+        username: ${{ secrets.MAIL_USERNAME }}  # 自动读取你刚才在 GitHub 配置的账号
+        password: ${{ secrets.MAIL_PASSWORD }}  # 自动读取你刚才在 GitHub 配置的授权码
+        subject: "🚨 自动化测试失败：${{ github.repository }}"
+
+        # 👇 【必须修改这里】把下面的邮箱换成你真实想要接收报警的邮箱地址（可以和你发件邮箱一样）
+        to: 9912172201@qq.com
+
+        from: GitHub Actions
+        body: |
+          自动化测试用例跑挂了，请点击下方链接查看具体的报错日志：
+          ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
