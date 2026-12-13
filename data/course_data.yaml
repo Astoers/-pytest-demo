@@ -1,0 +1,17 @@
+# 新增课程测试数据
+add_course_test_data:
+  - id: TEST_COURSE_ADD_001
+    description: 正常添加课程--成功
+    course:
+      name: 测试课程002
+      subject: "1"
+      price: 199
+      applicableperson: "1"
+      info: 测试课程002
+    experience:
+      code: 200
+      msg: 操作成功
+    check_exists: true
+
+# 查询课程列表测试数据（暂无用例）
+query_course_list_test_data: []

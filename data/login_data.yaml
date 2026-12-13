@@ -1,0 +1,29 @@
+# 登录接口测试数据
+# password 使用 ${PASSWORD} 占位符，运行时从 config/config.ini 读取替换，避免明文存放
+login_test_data:
+  - id: 1
+    desc: 正确的用户名+正确的密码
+    username: admin
+    password: ${PASSWORD}
+    code_type: 1
+    expect_code: 200
+    expect_msg: 操作成功
+    check_token: true
+
+  - id: 2
+    desc: 错误的用户名+正确的密码
+    username: admin_123
+    password: ${PASSWORD}
+    code_type: 1
+    expect_code: 500
+    expect_msg: 用户不存在/密码错误
+    check_token: false
+
+  - id: 3
+    desc: 正确的用户名+错误的密码
+    username: admin
+    password: wrong_password_123
+    code_type: 1
+    expect_code: 500
+    expect_msg: 用户不存在/密码错误
+    check_token: false

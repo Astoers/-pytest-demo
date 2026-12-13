@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从零手写 pytest 接口自动化 - 客达天下实战教程</title>
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --card:#ffffff;
+    --text:#1f2329;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --brand:#2f6fed;
+    --brand-soft:#eaf1ff;
+    --warn:#b45309;
+    --warn-soft:#fff7e6;
+    --danger:#c62828;
+    --danger-soft:#fff0f0;
+    --ok:#0f7b45;
+    --ok-soft:#eaf8f0;
+    --code-bg:#1e222b;
+    --code-text:#e8eaed;
+    --sidebar:250px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px;
+    line-height:1.75;
+  }
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:#fff;border-bottom:1px solid var(--line);
+    padding:12px 28px;display:flex;align-items:center;gap:16px;
+  }
+  .topbar h1{font-size:17px;margin:0;font-weight:650}
+  .topbar .sub{color:var(--muted);font-size:13px}
+  .progress-wrap{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .progress{width:150px;height:7px;background:#edf0f3;border-radius:9px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:var(--brand);border-radius:9px;transition:width .3s}
+  .layout{display:flex;max-width:1400px;margin:0 auto}
+  nav{
+    width:var(--sidebar);flex:none;position:sticky;top:58px;height:calc(100vh - 58px);
+    overflow-y:auto;padding:22px 14px 40px;border-right:1px solid var(--line);background:#fff;
+  }
+  nav .navtitle{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:14px 10px 6px;font-weight:700}
+  nav a{
+    display:block;padding:7px 10px;border-radius:7px;color:#374151;text-decoration:none;
+    font-size:13.5px;margin-bottom:2px;
+  }
+  nav a:hover{background:#f1f4f9}
+  nav a.active{background:var(--brand-soft);color:var(--brand);font-weight:650}
+  main{flex:1;min-width:0;padding:28px 36px 100px;max-width:980px}
+  .intro{
+    background:linear-gradient(135deg,#2f6fed 0%,#5b8def 100%);
+    color:#fff;border-radius:14px;padding:26px 30px;margin-bottom:26px;
+  }
+  .intro h2{margin:0 0 8px;font-size:23px}
+  .intro p{margin:6px 0;opacity:.95}
+  .intro .tips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .intro .tips span{background:rgba(255,255,255,.18);border-radius:7px;padding:6px 11px;font-size:13px}
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:26px 30px;margin-bottom:24px;scroll-margin-top:70px;
+  }
+  section.card h2{font-size:21px;margin:0 0 6px;padding-bottom:12px;border-bottom:2px solid var(--brand-soft)}
+  section.card h3{font-size:16px;margin:26px 0 10px;color:#111827}
+  section.card h4{font-size:14px;margin:18px 0 8px;color:#374151}
+  p{margin:10px 0}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 8px}
+  .goal{
+    background:var(--ok-soft);border-left:4px solid var(--ok);border-radius:7px;
+    padding:10px 14px;margin:14px 0;font-size:14px;color:#14532d;
+  }
+  .note{
+    background:var(--brand-soft);border-left:4px solid var(--brand);border-radius:7px;
+    padding:10px 14px;margin:14px 0;font-size:14px;
+  }
+  .warn{
+    background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:7px;
+    padding:10px 14px;margin:14px 0;font-size:14px;color:#7c2d12;
+  }
+  .danger{
+    background:var(--danger-soft);border-left:4px solid var(--danger);border-radius:7px;
+    padding:10px 14px;margin:14px 0;font-size:14px;color:#7f1d1d;
+  }
+  .tag{
+    display:inline-block;padding:1px 8px;border-radius:5px;font-size:12px;
+    font-weight:700;margin-right:6px;vertical-align:1px;
+  }
+  .tag.blue{background:var(--brand-soft);color:var(--brand)}
+  .tag.red{background:var(--danger-soft);color:var(--danger)}
+  .tag.green{background:var(--ok-soft);color:var(--ok)}
+  .tag.amber{background:var(--warn-soft);color:var(--warn)}
+  .codebox{position:relative;margin:12px 0 16px}
+  .codebox .bar{
+    display:flex;align-items:center;background:#2b303b;color:#a9b0bd;
+    border-radius:9px 9px 0 0;padding:6px 12px;font-size:12px;
+  }
+  .codebox .bar b{color:#dfe3ea;font-weight:600}
+  .codebox button{
+    margin-left:auto;background:#3a4150;color:#dfe3ea;border:0;border-radius:5px;
+    padding:3px 10px;font-size:12px;cursor:pointer;
+  }
+  .codebox button:hover{background:#4a5365}
+  pre{
+    margin:0;background:var(--code-bg);color:var(--code-text);
+    padding:14px 16px;border-radius:0 0 9px 9px;overflow-x:auto;
+    font-family:Consolas,"Courier New",Monaco,monospace;font-size:13.5px;line-height:1.65;
+  }
+  .walk{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0 18px}
+  .walk .head{background:#2b303b;color:#cbd2dd;font-size:12px;padding:7px 13px}
+  .cw{display:grid;grid-template-columns:38px minmax(200px,1fr) minmax(220px,1.1fr);border-top:1px solid #f0f1f3}
+  .cw:nth-child(even){background:#fafbfc}
+  .cw .n{color:#a3a8b3;text-align:right;padding:7px 9px 7px 0;font-family:Consolas,monospace;font-size:12.5px;user-select:none}
+  .cw .c{
+    padding:7px 11px;font-family:Consolas,"Courier New",monospace;
+    font-size:12.8px;white-space:pre-wrap;word-break:break-word;
+    background:#f3f5f8;color:#243044;
+  }
+  .cw .t{padding:7px 13px;font-size:13.5px;color:#374151;border-left:1px solid #eef0f3}
+  .cw .t em{color:var(--brand);font-style:normal;font-weight:650}
+  table{border-collapse:collapse;width:100%;margin:14px 0 18px;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:#f3f5f8;font-weight:650}
+  tr:nth-child(even) td{background:#fcfcfd}
+  code.inline{background:#f1f3f6;border-radius:4px;padding:1px 5px;font-family:Consolas,monospace;font-size:12.8px;color:#c0392b}
+  details{border:1px solid var(--line);border-radius:9px;padding:10px 14px;margin:14px 0;background:#fbfcfd}
+  summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand)}
+  details[open] summary{margin-bottom:10px}
+  .check{
+    display:flex;align-items:center;gap:9px;background:#f7f9fc;border:1px dashed #c9d3e3;
+    border-radius:9px;padding:11px 14px;margin-top:18px;font-size:14px;cursor:pointer;
+  }
+  .check input{width:17px;height:17px;accent-color:var(--brand);cursor:pointer}
+  .steps{counter-reset:s;list-style:none;padding-left:0;margin:12px 0}
+  .steps li{position:relative;padding-left:38px;margin:10px 0}
+  .steps li:before{
+    counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;
+    width:25px;height:25px;border-radius:50%;background:var(--brand);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+  }
+  .tree{background:#1e222b;color:#d7dce4;padding:16px 18px;border-radius:9px;font-family:Consolas,monospace;font-size:13px;line-height:1.6;white-space:pre;overflow-x:auto}
+  .small{font-size:13px;color:var(--muted)}
+  .footer{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
+  @media(max-width:900px){
+    nav{display:none}
+    main{padding:20px 16px 80px}
+    .topbar{padding:10px 16px;flex-wrap:wrap}
+    .cw{grid-template-columns:32px 1fr}
+    .cw .t{grid-column:2;border-left:0;padding-top:0}
+  }
+  .filetag{display:inline-block;background:#f0f2f5;color:#4b5563;border:1px solid #e1e5ea;
+    border-radius:6px;padding:2px 9px;font-size:12.5px;font-family:Consolas,monospace;margin:4px 0 8px}
+</style>
+<body>
+
+<div class="topbar">
+  <h1>从零手写 pytest 接口自动化</h1>
+  <span class="sub">客达天下 · 边敲边学</span>
+  <div class="progress-wrap">
+    <span id="ptext">已完成 0 / 10 课</span>
+    <div class="progress"><i id="pbar"></i></div>
+  </div>
+</div>
+
+<div class="layout">
+<nav>
+  <div class="navtitle">开始之前</div>
+  <a href="#intro">怎么使用这份教程</a>
+  <a href="#words">先看懂这些单词</a>
+  <div class="navtitle">正式课程</div>
+  <a href="#l1">第 1 课 · 发出第一个请求</a>
+  <a href="#l2">第 2 课 · 登录拿到 token</a>
+  <a href="#l3">第 3 课 · 把代码装进类</a>
+  <a href="#l4">第 4 课 · 第一个 pytest 用例</a>
+  <a href="#l5">第 5 课 · 夹具 fixture</a>
+  <a href="#l6">第 6 课 · 完整流程与自动清理</a>
+  <a href="#l7">第 7 课 · data 目录与数据驱动</a>
+  <a href="#l8">第 8 课 · **params 拆包</a>
+  <a href="#l9">第 9 课 · 合同上传、新增与删除</a>
+  <a href="#l10">第 10 课 · 鉴权与请求头深入</a>
+  <a href="#l11">第 11 课 · 查漏补缺</a>
+  <div class="navtitle">随手查</div>
+  <a href="#api">接口速查表</a>
+  <a href="#errors">报错对照表</a>
+  <a href="#files">旧文件怎么处理</a>
+</nav>
+
+<main>
+  <div class="intro" id="intro-top">
+    <h2>你不是看不懂代码，是没人一句一句告诉你它在干嘛</h2>
+    <p>这份教程不需要你预先懂 Python。做法是：<b>打开浏览器看讲解，在 PyCharm 里新建文件照着敲，敲完运行，看结果对不对。</b></p>
+    <p>每节课只加一点点新东西。第 6 课专门解决你眼前的问题：<b>测试跑完，库里一堆垃圾课程/合同删不掉。</b>第 9 课把同样的方法用到合同上。</p>
+    <div class="tips">
+      <span>你已有环境：Python 3.11</span>
+      <span>pytest 9.2.0</span>
+      <span>requests 2.34.2</span>
+      <span>接口地址用 https</span>
+    </div>
+  </div>
+
+  <section class="card" id="intro">
+    <h2>怎么使用这份教程</h2>
+    <div class="goal">目标：11 节课之后，你能不看别人的框架，自己从空文件夹写出能跑、能清理数据的接口自动化脚本。</div>
+    <h3>三条规矩</h3>
+    <ol class="steps">
+      <li><b>先抄，再懂。</b>第一遍照着敲，敲错就对着报错改。不要一边敲一边怀疑自己。</li>
+      <li><b>每节课都要真的运行。</b>看不懂没关系，只要屏幕上出现 <code class="inline">passed</code>，你就往前走。</li>
+      <li><b>不要复制整个框架。</b>你之前复制别人的框架看不懂，就是因为跳过了"自己敲一遍"这一步。</li>
+    </ol>
+    <h3>文件夹怎么放</h3>
+    <p>在 <code class="inline">F:\python\PythonProject1</code> 下面新建一个文件夹，比如 <code class="inline">my_pytest</code>，你敲的所有文件都放这里。旧的 <code class="inline">test_2</code> 先别动，最后再处理。</p>
+    <div class="codebox">
+      <div class="bar"><b>在这节课里，你会反复用这个命令</b><button onclick="cp(this)">复制</button></div>
+<pre>cd /d F:\python\PythonProject1
+.venv\Scripts\python.exe -m pytest -v -s my_pytest</pre>
+    </div>
+    <p class="small">如果上面的 <code class="inline">cd /d</code> 在你的终端里报错，用 <code class="inline">cd F:\python\PythonProject1</code> 即可。<code class="inline">-v</code> 显示每条用例名字，<code class="inline">-s</code> 让 print 打印出来。</p>
+  </section>
+
+  <section class="card" id="words">
+    <h2>先看懂这些单词</h2>
+    <p class="lead">代码就是英文短句。下面这些词你会反复见到，先混个脸熟，后面每节课还会再讲一遍。</p>
+    <table>
+      <tr><th>英文</th><th>大白话意思</th><th>在代码里干什么</th></tr>
+      <tr><td><code class="inline">import</code></td><td>导入</td><td>把别人写好的工具箱拿进来用</td></tr>
+      <tr><td><code class="inline">requests</code></td><td>请求</td><td>一个专门发网络请求的 Python 工具箱</td></tr>
+      <tr><td><code class="inline">pytest</code></td><td>测试框架</td><td>负责找用例、执行、报告通过还是失败</td></tr>
+      <tr><td><code class="inline">def</code></td><td>define，定义</td><td>造一个函数（一段可以重复用的代码）</td></tr>
+      <tr><td><code class="inline">class</code></td><td>类</td><td>把变量和函数打包成一个工具箱</td></tr>
+      <tr><td><code class="inline">self</code></td><td>自己</td><td>类里面代表"这个对象自己"</td></tr>
+      <tr><td><code class="inline">return</code></td><td>返回</td><td>把结果交回给调用它的人</td></tr>
+      <tr><td><code class="inline">assert</code></td><td>断言</td><td>我认定它是对的；不对就报错</td></tr>
+      <tr><td><code class="inline">dict / 字典</code></td><td>键值对</td><td><code class="inline">{"name":"张三"}</code> 这种数据</td></tr>
+      <tr><td><code class="inline">json</code></td><td>一种数据格式</td><td>服务器回的信，长得像字典</td></tr>
+      <tr><td><code class="inline">fixture</code></td><td>夹具、准备工</td><td>测试前帮你准备好东西，测试后帮你收拾</td></tr>
+      <tr><td><code class="inline">yield</code></td><td>交出去</td><td>夹具里"前面准备、后面清理"的分界线</td></tr>
+      <tr><td><code class="inline">parametrize</code></td><td>参数化</td><td>一份用例代码，喂多组数据跑多遍</td></tr>
+      <tr><td><code class="inline">session</code></td><td>会话</td><td>和服务器保持的一条通路</td></tr>
+      <tr><td><code class="inline">token</code></td><td>令牌</td><td>登录成功后拿到的凭证，之后每次请求都要带</td></tr>
+      <tr><td><code class="inline">headers</code></td><td>请求头</td><td>请求附带的说明信息，比如 token</td></tr>
+      <tr><td><code class="inline">params</code></td><td>查询参数</td><td>GET 请求拼在网址后面的条件</td></tr>
+      <tr><td><code class="inline">body</code></td><td>请求体</td><td>POST 请求真正提交的数据</td></tr>
+      <tr><td><code class="inline">status_code</code></td><td>状态码</td><td>网络这一层的结果，200 表示通了</td></tr>
+      <tr><td><code class="inline">timeout</code></td><td>超时</td><td>最多等多少秒，防止一直卡住</td></tr>
+    </table>
+    <div class="note">先记住两句话：<b>HTTP 状态码</b>回答"这次网络通话通没通"；<b>业务 code</b>回答"服务器帮我办成没办成"。客达天下里，登录失败时 HTTP 依然是 200，但业务 code 是 500。这两层一定要分开看。</div>
+  </section>
+
+  <section class="card" id="l1">
+    <h2>第 1 课 · 发出你的第一个请求</h2>
+    <p class="lead">拿验证码。这是所有接口测试的起点。</p>
+    <div class="goal">这节课结束，你能用 11 行代码拿到验证码的 uuid，并且知道为什么必须写请求头。</div>
+
+    <h3>第一步：新建文件</h3>
+    <p>在 <code class="inline">my_pytest</code> 里新建 <code class="inline">step1.py</code>，把下面代码一行一行敲进去。</p>
+    <div class="walk">
+      <div class="head">逐行讲 · 左边是代码，右边是这句话在干嘛</div>
+      <div class="cw"><span class="n">1</span><span class="c">import requests</span><span class="t">把 requests 工具箱拿进来。<em>import</em> 就是"导入"。</span></div>
+      <div class="cw"><span class="n">2</span><span class="c"></span><span class="t">空行，只是为了好看，不影响程序。</span></div>
+      <div class="cw"><span class="n">3</span><span class="c">url = "https://kdtx-test.itheima.net/api/captchaImage"</span><span class="t">网址存进变量 <em>url</em>。等号是"把右边放进左边"。</span></div>
+      <div class="cw"><span class="n">4</span><span class="c">headers = {"User-Agent": "Mozilla/5.0"}</span><span class="t">请求头。<em>User-Agent</em> 是告诉服务器"我是浏览器"。这个接口不写会返回 405，必须写。</span></div>
+      <div class="cw"><span class="n">5</span><span class="c">response = requests.get(url, headers=headers, timeout=10)</span><span class="t">用 <em>get</em> 方式去取验证码。<em>timeout=10</em> 是最多等 10 秒。</span></div>
+      <div class="cw"><span class="n">6</span><span class="c"></span><span class="t">空行。</span></div>
+      <div class="cw"><span class="n">7</span><span class="c">print("HTTP 状态码:", response.status_code)</span><span class="t"><em>print</em> 是打印到屏幕。<em>status_code</em> 是网络层结果。</span></div>
+      <div class="cw"><span class="n">8</span><span class="c">data = response.json()</span><span class="t">把服务器回的 JSON 文本翻译成 Python 字典。</span></div>
+      <div class="cw"><span class="n">9</span><span class="c">print("业务状态码:", data["code"])</span><span class="t">按名字 <em>code</em> 取字典里的值。这是业务码。</span></div>
+      <div class="cw"><span class="n">10</span><span class="c">print("提示信息:", data["msg"])</span><span class="t"><em>msg</em> 是 message 的缩写，服务器给的提示。</span></div>
+      <div class="cw"><span class="n">11</span><span class="c">print("uuid:", data["uuid"])</span><span class="t"><em>uuid</em> 是这次验证码的身份证号，登录时要一起交。</span></div>
+    </div>
+
+    <div class="codebox">
+      <div class="bar"><b>step1.py · 可直接复制对照</b><button onclick="cp(this)">复制</button></div>
+<pre>import requests
+
+url = "https://kdtx-test.itheima.net/api/captchaImage"
+headers = {"User-Agent": "Mozilla/5.0"}
+response = requests.get(url, headers=headers, timeout=10)
+
+print("HTTP 状态码:", response.status_code)
+data = response.json()
+print("业务状态码:", data["code"])
+print("提示信息:", data["msg"])
+print("uuid:", data["uuid"])</pre>
+    </div>
+
+    <h3>第二步：运行，看结果</h3>
+    <div class="codebox">
+      <div class="bar"><b>在终端里敲</b><button onclick="cp(this)">复制</button></div>
+<pre>F:\python\PythonProject1\.venv\Scripts\python.exe F:\python\PythonProject1\my_pytest\step1.py</pre>
+    </div>
+    <p>你应该看到类似这样的输出（uuid 每次都不同）：</p>
+<pre>HTTP 状态码: 200
+业务状态码: 200
+提示信息: 操作成功
+uuid: 2e5e7d0a1b4c4d8f9a1f2b3c4d5e6f70</pre>
+
+    <h3>第三步：故意玩坏它（很重要）</h3>
+    <p>把最后一行改成 <code class="inline">print(data["xxxx"])</code>，再运行一次。你会看到 <b>KeyError: 'xxxx'</b>。</p>
+    <p>这不是在浪费时间——以后每一次报错，你都会想起：字典里没有这个名字，就看服务器到底返回了什么。排查方法是先在前面加一行 <code class="inline">print(data)</code>。</p>
+
+    <div class="danger"><span class="tag red">实测坑</span>
+      如果第 4 行没写、或者没把 <code class="inline">headers=headers</code> 传进去，服务器会返回 <b>HTTP 405 Method Not Allowed</b>，接着 <code class="inline">response.json()</code> 报 JSONDecodeError。
+      这不是你代码敲错，是服务器不认 python-requests 这个默认身份。你旧框架 <code class="inline">inits.py</code> 里那一长串 user-agent 就是干这个用的——它一直带着，所以能跑通。这里先用最短的 <code class="inline">Mozilla/5.0</code> 顶上。
+    </div>
+    <div class="warn"><span class="tag amber">易错</span>
+      <b>ModuleNotFoundError: No module named 'requests'</b>：说明你用的 Python 不是项目里的虚拟环境。一定要用上面那条完整路径的 <code class="inline">python.exe</code>，或者先激活虚拟环境。
+    </div>
+    <label class="check"><input type="checkbox" data-lesson="l1"> 我敲完了 step1.py，并且看到 HTTP 状态码 200 和一串 uuid</label>
+  </section>
+
+  <section class="card" id="l2">
+    <h2>第 2 课 · 登录拿到 token</h2>
+    <p class="lead">验证码拿到了，现在带着它去登录，换一张"通行证"。</p>
+    <div class="goal">这节课结束，你能说出 GET 和 POST 的区别，并拿到 token。</div>
+
+    <h3>先搞懂 GET 和 POST</h3>
+    <table>
+      <tr><th>方式</th><th>像什么</th><th>参数放哪</th><th>这里的例子</th></tr>
+      <tr><td><code class="inline">GET</code></td><td>去窗口取东西</td><td>拼在网址后面</td><td>取验证码、查课程列表</td></tr>
+      <tr><td><code class="inline">POST</code></td><td>把表格递进去</td><td>放在 body 里</td><td>登录、新增课程、新增合同</td></tr>
+    </table>
+
+    <h3>新建 step2.py</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · 本次只讲新东西</div>
+      <div class="cw"><span class="n">3</span><span class="c">BASE_URL = "https://kdtx-test.itheima.net"</span><span class="t">把公共网址起个名字。<em>大写</em>是提醒大家：这是个不常改的常量。</span></div>
+      <div class="cw"><span class="n">4</span><span class="c">headers = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}</span><span class="t">和第 1 课一样，必须带 <em>User-Agent</em>，否则 405。第二个头声明"我发的是 JSON"。</span></div>
+      <div class="cw"><span class="n">6</span><span class="c">captcha = requests.get(BASE_URL + "/api/captchaImage", headers=headers, timeout=10).json()</span><span class="t">先取验证码。<em>.json()</em> 直接接在后面，一行拿字典。</span></div>
+      <div class="cw"><span class="n">7</span><span class="c">uuid = captcha["uuid"]</span><span class="t">从结果里把 uuid 单独拿出来。</span></div>
+      <div class="cw"><span class="n">10</span><span class="c">body = { ... }</span><span class="t">要递给服务器的表格，用大括号写成字典。</span></div>
+      <div class="cw"><span class="n">13</span><span class="c">"code": "2",</span><span class="t">测试环境的图片验证码答案固定是 <em>2</em>，不用真的看图。真实环境才需要识别。</span></div>
+      <div class="cw"><span class="n">16</span><span class="c">response = requests.post(login_url, json=body, headers=headers, timeout=10)</span><span class="t"><em>json=body</em> 让 requests 把字典变成 JSON；<em>headers=</em> 别忘了带。</span></div>
+      <div class="cw"><span class="n">22</span><span class="c">token = result["token"]</span><span class="t">拿到通行证。后面所有请求都要把它放进 headers。</span></div>
+      <div class="cw"><span class="n">23</span><span class="c">print("token 前 20 位:", token[:20])</span><span class="t"><em>[:20]</em> 是切片，只取前 20 个字符，避免刷屏。</span></div>
+    </div>
+
+    <div class="codebox">
+      <div class="bar"><b>step2.py</b><button onclick="cp(this)">复制</button></div>
+<pre>import requests
+
+BASE_URL = "https://kdtx-test.itheima.net"
+headers = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
+
+captcha = requests.get(BASE_URL + "/api/captchaImage", headers=headers, timeout=10).json()
+uuid = captcha["uuid"]
+
+login_url = BASE_URL + "/api/login"
+body = {
+    "username": "admin",
+    "password": "HM_2023_test",
+    "code": "2",
+    "uuid": uuid,
+}
+response = requests.post(login_url, json=body, headers=headers, timeout=10)
+result = response.json()
+
+print("HTTP 状态码:", response.status_code)
+print("业务状态码:", result["code"])
+print("提示信息:", result["msg"])
+token = result["token"]
+print("token 前 20 位:", token[:20])</pre>
+    </div>
+
+    <div class="warn"><span class="tag amber">易错</span>
+      <b>KeyError: 'token'</b> 说明登录失败了，服务器根本没给 token。先在上面加 <code class="inline">print(result)</code>，看 <code class="inline">msg</code> 说的是"用户不存在/密码错误"还是"验证码已失效"。
+      <br>验证码是一次性的：<b>同一个 uuid 用第二次就失效</b>，每次登录都要重新取一个。
+    </div>
+    <label class="check"><input type="checkbox" data-lesson="l2"> 我拿到了 token，并且知道验证码为什么必须每次重新取</label>
+  </section>
+
+  <section class="card" id="l3">
+    <h2>第 3 课 · 把代码装进类</h2>
+    <p class="lead">你现在写的代码，每来一条用例就要抄一遍。把它装进一个"工具箱"，以后一句话就能用。</p>
+    <div class="goal">这节课结束，你能自己写一个 ApiClient 类，里面有几个能直接调用的方法。</div>
+
+    <h3>class 是什么</h3>
+    <p>把"网址、请求头"这些数据和"取验证码、登录"这些动作，打包在一起，就叫<b>类</b>。<code class="inline">class</code> 是"类别"的意思。用类造出来的东西叫<b>对象</b>。</p>
+    <div class="walk">
+      <div class="head">逐行讲 · 新文件 api_client.py</div>
+      <div class="cw"><span class="n">4</span><span class="c">class ApiClient:</span><span class="t">造一个叫 ApiClient 的工具箱。<em>class</em> 后面跟名字，冒号不能少。</span></div>
+      <div class="cw"><span class="n">5</span><span class="c">    BASE_URL = "https://kdtx-test.itheima.net"</span><span class="t">缩进 4 个空格，表示"这个类里面的东西"。</span></div>
+      <div class="cw"><span class="n">7</span><span class="c">    def __init__(self):</span><span class="t">特殊方法：创建对象时自动跑一次，叫<em>构造函数</em>。</span></div>
+      <div class="cw"><span class="n">8</span><span class="c">        self.session = requests.Session()</span><span class="t"><em>self</em> = 这个对象自己。<em>Session</em> 会帮你保持连接，比每次 requests.get 更好。</span></div>
+      <div class="cw"><span class="n">9</span><span class="c">        self.headers = {"User-Agent": "Mozilla/5.0", ...}</span><span class="t">公共请求头。<em>User-Agent</em> 是必须项（不加会 405），后面登录成功还要往这里加 token。</span></div>
+      <div class="cw"><span class="n">14</span><span class="c">    def get_captcha_uuid(self):</span><span class="t">类里面的函数叫<em>方法</em>。第一个参数必须写 <em>self</em>。</span></div>
+      <div class="cw"><span class="n">18</span><span class="c">        return data["uuid"]</span><span class="t">把 uuid 交回给调用它的人。</span></div>
+      <div class="cw"><span class="n">20</span><span class="c">    def login(self, username, password, code, uuid):</span><span class="t">登录方法，接收 4 个参数。参数就是"你要给我的材料"。</span></div>
+      <div class="cw"><span class="n">31</span><span class="c">        self.set_token(data["token"])</span><span class="t">调用同一个类里的另一个方法，要写 <em>self.</em>。</span></div>
+      <div class="cw"><span class="n">34</span><span class="c">    def set_token(self, token):</span><span class="t">把 token 存进请求头。之后每次请求自动带着它。</span></div>
+      <div class="cw"><span class="n">35</span><span class="c">        self.headers["Authorization"] = "Bearer " + token</span><span class="t"><em>Bearer</em> 是一种凭证格式，文档要求写成 "Bearer 令牌"。</span></div>
+    </div>
+
+    <div class="codebox">
+      <div class="bar"><b>api_client.py · 这是后面所有课的底座</b><button onclick="cp(this)">复制</button></div>
+<pre>import requests
+
+
+class ApiClient:
+    BASE_URL = "https://kdtx-test.itheima.net"
+
+    def __init__(self):
+        self.session = requests.Session()
+        self.headers = {
+            "User-Agent": "Mozilla/5.0",
+            "Content-Type": "application/json",
+        }
+
+    def get_captcha_uuid(self):
+        url = self.BASE_URL + "/api/captchaImage"
+        response = self.session.get(url, headers=self.headers, timeout=10)
+        data = response.json()
+        return data["uuid"]
+
+    def login(self, username, password, code, uuid):
+        url = self.BASE_URL + "/api/login"
+        body = {
+            "username": username,
+            "password": password,
+            "code": code,
+            "uuid": uuid,
+        }
+        response = self.session.post(url, json=body, headers=self.headers, timeout=10)
+        data = response.json()
+        if data["code"] == 200:
+            self.set_token(data["token"])
+        return data
+
+    def set_token(self, token):
+        self.headers["Authorization"] = "Bearer " + token
+
+    def close(self):
+        self.session.close()</pre>
+    </div>
+
+    <div class="warn"><span class="tag amber">最容易漏的一步</span>
+      类里存了 <code class="inline">self.headers</code> <b>不等于</b>请求自动就带上了。每个 <code class="inline">session.get</code> / <code class="inline">session.post</code> 都要写 <code class="inline">headers=self.headers</code>。漏写就是 405。存了没用 = 白存。
+    </div>
+
+    <h3>试一下这个类</h3>
+    <p>新建 <code class="inline">step3.py</code>：</p>
+    <div class="codebox">
+      <div class="bar"><b>step3.py</b><button onclick="cp(this)">复制</button></div>
+<pre>from api_client import ApiClient
+
+client = ApiClient()
+uuid = client.get_captcha_uuid()
+result = client.login("admin", "HM_2023_test", "2", uuid)
+print("登录结果:", result)
+print("请求头:", client.headers)
+client.close()</pre>
+    </div>
+    <p>运行它，你会看到请求头里多了一项 <code class="inline">'Authorization': 'Bearer eyJ...'</code>。这就是"已登录"的状态。</p>
+    <div class="note"><b>为什么第 1、2 课要手写，第 3 课才封装？</b>因为如果你一开始就拿到别人封装好的类，你永远不知道 <code class="inline">session</code>、<code class="inline">json=</code>、<code class="inline">Bearer</code> 是怎么来的。现在你自己写过一遍，这个类就是你的了。</div>
+    <label class="check"><input type="checkbox" data-lesson="l3"> 我写出了 ApiClient，并且能解释 self 是什么</label>
+  </section>
+
+  <section class="card" id="l4">
+    <h2>第 4 课 · 第一个 pytest 用例</h2>
+    <p class="lead">前面是"脚本"，从这节课开始，它变成"自动化测试"。</p>
+    <div class="goal">这节课结束，你能用 pytest 跑出一条 PASSED，并且故意让它失败一次。</div>
+
+    <h3>pytest 的命名规矩（不遵守就不执行）</h3>
+    <table>
+      <tr><th>对象</th><th>必须长这样</th><th>反例</th></tr>
+      <tr><td>文件名</td><td><code class="inline">test_开头.py</code>，如 <code class="inline">test_login.py</code></td><td><code class="inline">login.py</code> 不会被收集</td></tr>
+      <tr><td>函数</td><td><code class="inline">def test_xxx():</code></td><td><code class="inline">def check_login():</code> 不执行</td></tr>
+      <tr><td>类</td><td><code class="inline">class TestXxx:</code>（T 大写）</td><td><code class="inline">class testxxx:</code> 不收集</td></tr>
+    </table>
+    <p>为什么？因为 pytest 就是靠这些名字认出"哦，这是测试用例"。<b>不需要写 main 函数</b>，这是 pytest 最省事的地方。</p>
+
+    <h3>写第一条用例</h3>
+    <p>新建 <code class="inline">test_login.py</code>：</p>
+    <div class="walk">
+      <div class="head">逐行讲 · assert 是这节课的主角</div>
+      <div class="cw"><span class="n">1</span><span class="c">from api_client import ApiClient</span><span class="t">从刚才自己写的文件里，把 ApiClient 拿过来。</span></div>
+      <div class="cw"><span class="n">4</span><span class="c">def test_login_success():</span><span class="t"><em>test_</em> 开头，pytest 才会执行它。</span></div>
+      <div class="cw"><span class="n">5</span><span class="c">    client = ApiClient()</span><span class="t">造一个客户端对象。</span></div>
+      <div class="cw"><span class="n">7</span><span class="c">    result = client.login("admin", "HM_2023_test", "2", uuid)</span><span class="t">调登录。</span></div>
+      <div class="cw"><span class="n">9</span><span class="c">    assert result["code"] == 200</span><span class="t"><em>assert</em> 断言："我认定业务码等于 200"。成立就过，不成立就报错。</span></div>
+      <div class="cw"><span class="n">10</span><span class="c">    assert "token" in result</span><span class="t">断言字典里有 token 这个 key。<em>in</em> 是"在……里面"。</span></div>
+      <div class="cw"><span class="n">11</span><span class="c">    assert result["token"] != ""</span><span class="t"><em>!=</em> 是不等于。token 不能是空字符串。</span></div>
+      <div class="cw"><span class="n">13</span><span class="c">    client.close()</span><span class="t">关掉会话。第 5 课会交给夹具自动做。</span></div>
+    </div>
+
+    <div class="codebox">
+      <div class="bar"><b>test_login.py</b><button onclick="cp(this)">复制</button></div>
+<pre>from api_client import ApiClient
+
+
+def test_login_success():
+    client = ApiClient()
+    uuid = client.get_captcha_uuid()
+    result = client.login("admin", "HM_2023_test", "2", uuid)
+
+    assert result["code"] == 200
+    assert "token" in result
+    assert result["token"] != ""
+
+    client.close()</pre>
+    </div>
+
+    <h3>运行它</h3>
+    <div class="codebox">
+      <div class="bar"><b>终端命令</b><button onclick="cp(this)">复制</button></div>
+<pre>F:\python\PythonProject1\.venv\Scripts\python.exe -m pytest -v -s F:\python\PythonProject1\my_pytest\test_login.py</pre>
+    </div>
+    <p>看到 <b>1 passed</b> 就成功了。现在把第 9 行改成 <code class="inline">assert result["code"] == 500</code> 再跑一次，你会看到失败信息，里面精确告诉你是第 9 行、期望 500、实际 200。</p>
+    <div class="note"><b>这就是自动化测试的全部秘密：</b>发请求 + assert。后面所有花哨的东西，都是为了让这件事更好写、更好维护。改回去，继续下一课。</div>
+    <label class="check"><input type="checkbox" data-lesson="l4"> 我跑出了 1 passed，也故意看过一次失败长什么样</label>
+  </section>
+
+  <section class="card" id="l5">
+    <h2>第 5 课 · 夹具 fixture（自动准备和收拾）</h2>
+    <p class="lead">你有没有发现：每条用例都要写"造客户端 → 取验证码 → 登录"。夹具就是专门替你干这些重复活的工具。</p>
+    <div class="goal">这节课结束，你的用例里不再出现登录代码，却在运行时已经登录好了。</div>
+
+    <h3>fixture 的三件套</h3>
+    <table>
+      <tr><th>写法</th><th>意思</th></tr>
+      <tr><td><code class="inline">@pytest.fixture</code></td><td>贴一个标签，告诉 pytest："这是个夹具"</td></tr>
+      <tr><td><code class="inline">yield 之前</code></td><td>测试前的准备（造对象、登录、建数据）</td></tr>
+      <tr><td><code class="inline">yield 之后</code></td><td>测试后的清理（关会话、删数据）——就算用例失败也会执行</td></tr>
+    </table>
+
+    <h3>新建 conftest.py</h3>
+    <p>文件名必须叫 <code class="inline">conftest.py</code>，这是 pytest 约定。同文件夹下的所有用例都能自动用里面的夹具。</p>
+    <div class="walk">
+      <div class="head">逐行讲 · conftest.py</div>
+      <div class="cw"><span class="n">5</span><span class="c">@pytest.fixture</span><span class="t">给下面的函数贴标签：<em>@</em> 开头的东西叫装饰器，可以理解为"加个功能"。</span></div>
+      <div class="cw"><span class="n">6</span><span class="c">def client():</span><span class="t">夹具一：准备一个客户端。名字很重要，用例靠名字找它。</span></div>
+      <div class="cw"><span class="n">8</span><span class="c">    yield c</span><span class="t">把 c 交给用例用。程序在这里暂停，等用例跑完再继续往下走。</span></div>
+      <div class="cw"><span class="n">9</span><span class="c">    c.close()</span><span class="t">用例跑完后执行：收拾。这就是 yield 的价值。</span></div>
+      <div class="cw"><span class="n">13</span><span class="c">def captcha_uuid(client):</span><span class="t">夹具二的参数写了 client，pytest 会自动先把夹具一准备好传进来。这叫<em>依赖注入</em>。</span></div>
+      <div class="cw"><span class="n">18</span><span class="c">def logged_client(client, captcha_uuid):</span><span class="t">夹具三：依赖前两个，直接返回一个已登录的客户端。</span></div>
+      <div class="cw"><span class="n">19</span><span class="c">    client.login("admin", "HM_2023_test", "2", captcha_uuid)</span><span class="t">登录。token 已经自动存进 client.headers。</span></div>
+    </div>
+
+    <div class="codebox">
+      <div class="bar"><b>conftest.py</b><button onclick="cp(this)">复制</button></div>
+<pre>import pytest
+from api_client import ApiClient
+
+
+@pytest.fixture
+def client():
+    c = ApiClient()
+    yield c
+    c.close()
+
+
+@pytest.fixture
+def captcha_uuid(client):
+    return client.get_captcha_uuid()
+
+
+@pytest.fixture
+def logged_client(client, captcha_uuid):
+    client.login("admin", "HM_2023_test", "2", captcha_uuid)
+    return client</pre>
+    </div>
+
+    <h3>用例变得多干净</h3>
+    <div class="codebox">
+      <div class="bar"><b>test_fixture.py</b><button onclick="cp(this)">复制</button></div>
+<pre>def test_has_token(logged_client):
+    assert logged_client.headers["Authorization"].startswith("Bearer ")
+
+
+def test_can_get_captcha(logged_client):
+    uuid = logged_client.get_captcha_uuid()
+    assert uuid is not None
+    assert uuid != ""</pre>
+    </div>
+    <p>注意这两个用例的括号里写了 <code class="inline">logged_client</code>——pytest 看到这个名字，就去 conftest.py 里找同名夹具，先执行它，再执行用例。<b>用例自己完全不用管登录。</b></p>
+    <div class="warn"><span class="tag amber">易错</span>
+      <b>fixture 'logged_client' not found</b>：三种可能——名字拼错了；conftest.py 不在同一个文件夹；文件名写成了 <code class="inline">conftest1.py</code>。
+    </div>
+    <div class="note"><b>每条用例都会拿到全新的验证码。</b>因为夹具默认是 function 级别，每条用例执行前都重新跑一遍准备流程。验证码只能用一次，这个设计正好合适。</div>
+    <label class="check"><input type="checkbox" data-lesson="l5"> 我理解了"用例参数名 = 夹具名"这个对应关系</label>
+  </section>
+  <section class="card" id="l6">
+    <h2>第 6 课 · 夹具接上一个完整流程（创建 → 验证 → 清理）</h2>
+    <p class="lead">上一课你已经会了：用例括号里写 <code class="inline">logged_client</code>，pytest 就先登录好再执行。这节课把夹具用在一件完整的事上——造一门课、调接口、验证结果、用完删掉。<b>你库里的垃圾，就从这一课开始不再增加。</b></p>
+    <div class="goal">这节课结束，你能独立写出一个"跑十遍、库里一条残留都没有"的完整用例。</div>
+
+    <h3>先补上第 5 课留下的一个疑问：<code class="inline">startswith("Bearer ")</code></h3>
+    <p>第 5 课 <code class="inline">test_fixture.py</code> 里有一句你大概是照着敲的，没细想它为什么这么写：</p>
+    <div class="codebox"><div class="bar"><b>第 5 课 · 已敲过的那一行</b><button onclick="cp(this)">复制</button></div>
+<pre>assert logged_client.headers["Authorization"].startswith("Bearer ")</pre></div>
+    <div class="walk">
+      <div class="head">逐块讲 · 这一行代码拆成 5 块（不是 5 行）</div>
+      <div class="cw"><span class="n">块1</span><span class="c">assert</span><span class="t">断言。"我认定后面这个条件成立"，不成立就抛错、这条用例判失败。</span></div>
+      <div class="cw"><span class="n">块2</span><span class="c">logged_client</span><span class="t">第 5 课的夹具：一个已经登录好的客户端。</span></div>
+      <div class="cw"><span class="n">块3</span><span class="c">.headers["Authorization"]</span><span class="t"><em>headers</em> 是请求头字典，<em>Authorization</em> 是里面专门放凭证的那一项，值长这样：<code class="inline">Bearer eyJhbGci...</code>。</span></div>
+      <div class="cw"><span class="n">块4</span><span class="c">.startswith("Bearer ")</span><span class="t"><em>startswith</em> 是字符串自带的方法，意思是"以……开头吗"，返回 True 或 False。</span></div>
+      <div class="cw"><span class="n">块5</span><span class="c">"Bearer "</span><span class="t"><em>Bearer</em> 是凭证类型，英文原意"持有者"，翻译成大白话就是"我持有这个令牌"。<b>结尾那个空格不能删</b>，服务器约定的格式就是"Bearer + 空格 + 令牌"。</span></div>
+    </div>
+    <table>
+      <tr><th>你可能会问</th><th>答案</th></tr>
+      <tr><td><code class="inline">Bearer eyJ...</code> 这个值是哪来的？</td><td>第 3 课 <code class="inline">set_token</code> 里写的 <code class="inline">f"Bearer {token}"</code>。<em>f-string</em> 会把 <code class="inline">{token}</code> 替换成真实令牌，拼成这一串。</td></tr>
+      <tr><td>为什么用 startswith 而不用 ==？</td><td>令牌每次登录都不同，没法写死整串。只检查"是不是以 Bearer 开头"，既能确认登录成功，又不用比对变化的部分。</td></tr>
+      <tr><td>这句断言放在哪最有用？</td><td>放在用例开头。如果登录其实失败了，第一行就报错，不用等到后面业务断言失败再倒查原因。</td></tr>
+    </table>
+
+    <h3>这节课的完整流程长这样</h3>
+    <div class="tree">1. new_course 夹具准备 → 造一门名字带时间戳的课（yield 之前）
+2. test_add_course 用例   → 拿 id → 三层断言验证
+3. new_course 夹具收拾   → delete_course 把这门课删掉（yield 之后）
+4. 连跑两遍              → 库里查不到任何残留</div>
+    <div class="note"><b>为什么把清理写在夹具里，而不是用例最后一行？</b>因为断言一旦失败，用例后面的代码就不执行了——把删除写在最后，失败那次就留下垃圾。夹具里 <code class="inline">yield</code> 之后的代码，pytest 会在"结束"时执行（类似 finally），<b>通过、失败都会删</b>。</div>
+
+    <h3>第一步：给 api_client.py 加三个方法</h3>
+    <p>打开你第 3 课写的 <code class="inline">api_client.py</code>，在 <code class="inline">close()</code> 之前追加下面三个方法。注意缩进 4 个空格，还在类里面。</p>
+    <div class="codebox"><div class="bar"><b>追加到 api_client.py 的 class 里面</b><button onclick="cp(this)">复制</button></div>
+<pre>    def add_course(self, name, subject, price, applicable_person, info=""):
+        url = self.BASE_URL + "/api/clues/course"
+        body = {
+            "name": name,
+            "subject": subject,
+            "price": price,
+            "applicablePerson": applicable_person,
+            "info": info,
+        }
+        return self.session.post(url, json=body, headers=self.headers, timeout=10)
+
+    def find_course_id(self, name):
+        url = self.BASE_URL + "/api/clues/course/list"
+        response = self.session.get(
+            url, params={"name": name}, headers=self.headers, timeout=10
+        )
+        rows = response.json().get("rows") or []
+        for row in rows:
+            if row["name"] == name:
+                return row["id"]
+        return None
+
+    def delete_course(self, course_id):
+        url = self.BASE_URL + "/api/clues/course/" + str(course_id)
+        return self.session.delete(url, headers=self.headers, timeout=10)</pre></div>
+    <div class="walk">
+      <div class="head">逐行讲 · 三个方法在干什么</div>
+      <div class="cw"><span class="n">1</span><span class="c">def add_course(self, name, subject, price, applicable_person, info=""):</span><span class="t">新增课程。<em>info=""</em> 是默认参数：调用时不传它，就当空字符串。</span></div>
+      <div class="cw"><span class="n">2</span><span class="c">url = self.BASE_URL + "/api/clues/course"</span><span class="t">拼出新增课程的地址。<em>BASE_URL</em> 是你第 3 课定义的公共域名。</span></div>
+      <div class="cw"><span class="n">4-9</span><span class="c">body = {"name": name, ... "applicablePerson": applicable_person}</span><span class="t">提交的数据装成字典。<b>注意 <em>applicablePerson</em> 的大写 P</b>——接口文档就认这个大小写。</span></div>
+      <div class="cw"><span class="n">10</span><span class="c">return self.session.post(url, json=body, headers=self.headers, timeout=10)</span><span class="t"><em>json=body</em> 把字典变成 JSON 放进请求体；<em>headers=self.headers</em> 把第 5 课登录拿到的 token 带上。</span></div>
+      <div class="cw"><span class="n">12</span><span class="c">def find_course_id(self, name):</span><span class="t">按名字查课程 id。因为删除接口只认 id，不认名字。</span></div>
+      <div class="cw"><span class="n">14-16</span><span class="c">self.session.get(url, params={"name": name}, ...)</span><span class="t"><em>params=</em> 是 GET 查询条件，拼在网址后面；和 <em>json=</em>（放请求体）不是一回事。</span></div>
+      <div class="cw"><span class="n">17</span><span class="c">rows = response.json().get("rows") or []</span><span class="t"><em>.get("rows")</em> 安全取值，没这个键也不会报错；<em>or []</em> 保证万一是空的，后面 for 循环不会崩。</span></div>
+      <div class="cw"><span class="n">18-20</span><span class="c">for row in rows: if row["name"] == name: return row["id"]</span><span class="t">逐条比对名字，找到一模一样的就把 id 交出去。</span></div>
+      <div class="cw"><span class="n">21</span><span class="c">return None</span><span class="t">没找到返回空。夹具里会拿这个值做断言，查不到就直接失败。</span></div>
+      <div class="cw"><span class="n">23-25</span><span class="c">self.session.delete(url, headers=self.headers, timeout=10)</span><span class="t">删除。<em>delete</em> 是 HTTP 方法，地址末尾拼上课程 id（文档里的 <code class="inline">:id</code> 就是让你换成真实 id）。</span></div>
+    </div>
+    <table>
+      <tr><th>你可能会问</th><th>答案</th></tr>
+      <tr><td>你旧数据文件里写的是 <code class="inline">applicableperson</code>（小写 p）？</td><td>那是你复制来的旧稿写法。这里必须改成 <code class="inline">applicablePerson</code>，否则服务器收不到这个字段。</td></tr>
+      <tr><td>为什么新增用 json=，查询用 params=？</td><td>POST 提交用 json 放请求体；GET 查询用 params 拼在网址后面。这是 HTTP 的约定，不是 Python 的规矩。</td></tr>
+      <tr><td>为什么删除要先把 id 查回来？</td><td>新增接口不返回 id（只返回成功消息），只能按名字去列表里查。</td></tr>
+    </table>
+
+    <h3>第二步：在 conftest.py 里加一个"会自己收拾"的夹具</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · 这是整份教程最关键的一段</div>
+      <div class="cw"><span class="n">1</span><span class="c">import time</span><span class="t">时间工具，用来生成不重复的名字。</span></div>
+      <div class="cw"><span class="n">4</span><span class="c">@pytest.fixture</span><span class="t">贴标签：告诉 pytest 这是个夹具。</span></div>
+      <div class="cw"><span class="n">5</span><span class="c">def new_course(logged_client):</span><span class="t">参数写 <em>logged_client</em>，就是第 5 课那个夹具——pytest 会先把登录做好再进来。</span></div>
+      <div class="cw"><span class="n">6</span><span class="c">name = "自动化课_" + str(int(time.time()))</span><span class="t"><em>time.time()</em> 是时间戳（从 1970 年算起的秒数），每次都不同。所以课程名不会撞车，可以反复跑。</span></div>
+      <div class="cw"><span class="n">8-10</span><span class="c">response = ...add_course(...); assert ...status_code == 200; assert ...json()["code"] == 200</span><span class="t">先新增，再做前两层断言：HTTP 通了、业务也成功了。</span></div>
+      <div class="cw"><span class="n">12</span><span class="c">course_id = logged_client.find_course_id(name)</span><span class="t">用刚造的名字把 id 查回来——删除时要用到它。</span></div>
+      <div class="cw"><span class="n">13</span><span class="c">assert course_id is not None, "创建后没查到课程"</span><span class="t"><em>is not None</em> 是"不是空"。查不到就当场失败，别让后面的删除白忙。</span></div>
+      <div class="cw"><span class="n">15</span><span class="c">yield course_id, name</span><span class="t"><b>分界线</b>：上面是准备，下面是收拾。这一行把 id 和名字交给用例用。</span></div>
+      <div class="cw"><span class="n">17</span><span class="c">logged_client.delete_course(course_id)</span><span class="t">用例结束（不管通过还是失败）都会执行。垃圾就是在这里被清掉的。</span></div>
+      <div class="cw"><span class="n">18</span><span class="c">print("已清理课程:", course_id)</span><span class="t">打印一条，让你肉眼确认清理真的发生了。运行时记得带 <code class="inline">-s</code>。</span></div>
+    </div>
+    <div class="codebox"><div class="bar"><b>追加到 conftest.py 末尾</b><button onclick="cp(this)">复制</button></div>
+<pre>import time
+
+
+@pytest.fixture
+def new_course(logged_client):
+    name = "自动化课_" + str(int(time.time()))
+
+    response = logged_client.add_course(name, "6", 888, "2", "教程创建")
+    assert response.status_code == 200
+    assert response.json()["code"] == 200
+
+    course_id = logged_client.find_course_id(name)
+    assert course_id is not None, "创建后没查到课程"
+
+    yield course_id, name
+
+    logged_client.delete_course(course_id)
+    print("已清理课程:", course_id)</pre></div>
+    <div class="warn"><span class="tag amber">易错</span> 这个夹具依赖 <code class="inline">logged_client</code>，而第 5 课的 <code class="inline">logged_client</code> 又依赖 <code class="inline">client</code> 和 <code class="inline">captcha_uuid</code>。三层依赖不用你手动串，pytest 会按参数名自动找。但<b>名字不能拼错</b>，否则报 <code class="inline">fixture 'xxx' not found</code>。</div>
+
+    <h3>第三步：写用例，做三层断言</h3>
+    <div class="codebox"><div class="bar"><b>新建 test_course.py</b><button onclick="cp(this)">复制</button></div>
+<pre>def test_add_course(new_course, logged_client):
+    course_id, name = new_course
+
+    assert course_id is not None, "夹具没拿到课程 id"
+    assert name.startswith("自动化课_"), f"课程名不对：{name}"
+
+    again_id = logged_client.find_course_id(name)
+    assert again_id == course_id, f"查回的 id 不一致：{again_id} != {course_id}"</pre></div>
+    <table>
+      <tr><th>第几层</th><th>写在哪</th><th>验证什么</th><th>失败说明什么</th></tr>
+      <tr><td>第一层 · HTTP</td><td>夹具里 <code class="inline">assert response.status_code == 200</code></td><td>网络通没通</td><td>地址错、服务挂、请求头没带</td></tr>
+      <tr><td>第二层 · 业务</td><td>夹具里 <code class="inline">assert data["code"] == 200</code></td><td>服务器办成没</td><td>没登录、参数错、业务规则不通过</td></tr>
+      <tr><td>第三层 · 数据</td><td>用例里 <code class="inline">assert again_id == course_id</code></td><td>数据真的落库没</td><td>接口说成功但数据没变——最隐蔽的 bug</td></tr>
+    </table>
+    <div class="note"><b>为什么要查回验证？</b>只看新增接口的返回值，你只能确认"服务器嘴上说成功"。再查一次列表，确认数据真的在库里，才算把闭环验完。这个思路以后写任何"改/删"用例都通用：调完接口 → 查回来 → 比对字段。</div>
+
+    <h3>第四步：运行，并验证垃圾真的被清掉了</h3>
+    <div class="codebox"><div class="bar"><b>在项目根目录运行</b><button onclick="cp(this)">复制</button></div>
+<pre>cd /d F:\python\PythonProject1
+.venv\Scripts\python.exe -m pytest -v -s my_pytest/test_course.py</pre></div>
+    <ol class="steps">
+      <li>连着运行<b>两次</b>。屏幕上应该出现两次 <code class="inline">已清理课程: 数字</code>。</li>
+      <li>两条用例都显示 <code class="inline">passed</code>。</li>
+      <li>用接口或页面查询名字包含"自动化课_"的课程，<b>查不到任何新增残留</b>。这就对了。</li>
+    </ol>
+    <div class="danger"><span class="tag red">别这样写</span> 把 <code class="inline">delete_course</code> 放在用例最后一行。断言一旦失败，那行根本不会执行，垃圾就留下了。必须放在夹具的 <code class="inline">yield</code> 后面。</div>
+    <div class="warn"><span class="tag amber">小坑</span> <code class="inline">int(time.time())</code> 精度是秒。如果你在一秒内连跑两次，名字可能撞车。更稳可以用 <code class="inline">time.time_ns()</code>（纳秒）。</div>
+    <label class="check"><input type="checkbox" data-lesson="l6"> 我跑了两遍，库里没有留下测试课程</label>
+  </section>
+
+  <section class="card" id="l7">
+    <h2>第 7 课 · data 目录与数据驱动</h2>
+    <span class="filetag">data/login_data.py、data/create_data.py、test_2/test_login_data_driven.py</span>
+    <p class="lead">用例写一份，数据写成一张表，pytest 自动把每条数据跑一遍。这就是参数化。</p>
+    <div class="goal">这节课结束，你能自己建 data 目录、写测试数据文件、在用例里 import 它，并解释 @pytest.mark.parametrize 的每个参数。</div>
+
+    <h3>第一步：data 目录怎么来的</h3>
+    <div class="tree">F:\python\PythonProject1\data\
+├─ login_data.py      ← Python 列表形式的数据（正在用）
+├─ create_data.py     ← 课程数据（正在用）
+├─ login_data.yaml    ← YAML 数据（文件在，代码还没读它）
+└─ course_data.yaml   ← YAML 数据（同上）</div>
+    <p><b>要在 PyCharm 里自己建：</b>右键项目根目录 → New → Directory，输入 <code class="inline">data</code>；再右键 data → New → Python File，输入 <code class="inline">login_data</code>。这样就有 <code class="inline">data/login_data.py</code> 了。</p>
+    <div class="note"><b>为什么要单独放 data？</b>数据和逻辑分开。加一条用例只需往列表里加一个字典，测试代码一个字不用改。<code class="inline">__init__.py</code> 不是必须的，但为了让 <code class="inline">from data.xxx import ...</code> 稳定工作，建议建一个空的 <code class="inline">__init__.py</code>（你的项目目前没有，但 Python 3 支持命名空间包，所以能 import 成功）。</div>
+
+    <h3>第二步：数据文件里写了什么</h3>
+    <span class="filetag">data/login_data.py 第 1-20 行</span>
+    <div class="walk">
+      <div class="head">逐行讲 · 这里混用了 ini 配置和 Python 列表</div>
+      <div class="cw"><span class="n">1</span><span class="c">import pytest</span><span class="t">这个文件其实没用到 pytest，是多余的导入，不影响运行。</span></div>
+      <div class="cw"><span class="n">2</span><span class="c">import configparser</span><span class="t">读 ini 配置文件的标准库。<em>标准库</em>是 Python 自带的，不用 pip 装。</span></div>
+      <div class="cw"><span class="n">3</span><span class="c">import os</span><span class="t">用来拼文件路径。</span></div>
+      <div class="cw"><span class="n">5</span><span class="c">config = configparser.ConfigParser()</span><span class="t">创建解析器对象。</span></div>
+      <div class="cw"><span class="n">6</span><span class="c">config_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "config.ini")</span><span class="t">从当前文件出发往上两级到项目根目录，再拼出 <code class="inline">config/config.ini</code> 的绝对路径。<em>__file__</em> 是"这个文件自己"。</span></div>
+      <div class="cw"><span class="n">7</span><span class="c">config.read(config_path, encoding="utf-8")</span><span class="t">读取 ini 文件。<em>encoding="utf-8"</em> 防止中文乱码。</span></div>
+      <div class="cw"><span class="n">8-9</span><span class="c">PASSWORD = config.get("login", "password"); USERNAME = config.get("login", "username")</span><span class="t">从 [login] 段取 password 和 username 键，对应 config/config.ini 的两行。</span></div>
+      <div class="cw"><span class="n">10</span><span class="c">LOGIN_TEST_DATA_JSON = [ ... ]</span><span class="t">一个列表，每个元素是字典，代表一条用例。名字里有 JSON 但其实是 Python 列表。</span></div>
+      <div class="cw"><span class="n">14-19</span><span class="c">"username": USERNAME, "code_type": "correct", "expected_code": 200, ...</span><span class="t"><em>code_type</em> 是标记不是真验证码；<em>expected_code</em> 是期望业务码；<em>check_token</em> 表示要不要校验令牌。</span></div>
+    </div>
+    <div class="codebox"><div class="bar"><b>config/config.ini 的真实内容</b><button onclick="cp(this)">复制</button></div>
+<pre>[login]
+username = admin
+password = HM_2023_test</pre></div>
+    <p>把账号密码放 ini 里，数据文件只写变量名。改密码时只改 ini，不用翻所有测试文件。</p>
+
+    <h3>第三步：在测试文件里引用数据</h3>
+    <span class="filetag">test_2/test_login_data_driven.py 第 71-98 行</span>
+    <div class="walk">
+      <div class="head">逐行讲 · import 与装饰器</div>
+      <div class="cw"><span class="n">73</span><span class="c">from data.login_data import LOGIN_TEST_DATA_JSON</span><span class="t">从 data 包的 login_data 模块把变量拿进来。<em>from ... import ...</em> 是"从哪拿，拿什么"。</span></div>
+      <div class="cw"><span class="n">74</span><span class="c">from api.inits import Apiclient</span><span class="t">从 api 包的 inits 模块拿 Apiclient 类。api 是文件夹，所以写 <code class="inline">api.inits</code>。</span></div>
+      <div class="cw"><span class="n">77</span><span class="c">class TestLoginData:</span><span class="t">测试类，名字以 Test 开头。</span></div>
+      <div class="cw"><span class="n">78</span><span class="c">    CORRECT_CAPTCHA = "2"</span><span class="t">类变量：正确验证码答案。类里所有方法用 <code class="inline">self.CORRECT_CAPTCHA</code> 访问。</span></div>
+      <div class="cw"><span class="n">97</span><span class="c">    @pytest.mark.parametrize("test_case", LOGIN_TEST_DATA_JSON)</span><span class="t">参数化装饰器。见下面完整拆解。</span></div>
+    </div>
+
+    <h3>@pytest.mark.parametrize 完整拆解</h3>
+    <table>
+      <tr><th>部分</th><th>含义</th></tr>
+      <tr><td><code class="inline">@</code></td><td>装饰器语法。把下面这个函数"包装"一下，加上参数化能力。</td></tr>
+      <tr><td><code class="inline">pytest.mark</code></td><td>pytest 提供的标记命名空间。<code class="inline">mark.parametrize</code> 是其中一个标记。</td></tr>
+      <tr><td><code class="inline">"test_case"</code></td><td>第一个参数 argnames：变量名。列表里每个元素依次赋值给它。</td></tr>
+      <tr><td><code class="inline">LOGIN_TEST_DATA_JSON</code></td><td>第二个参数 argvalues：数据源，必须是可迭代对象。6 条数据就生成 6 条用例。</td></tr>
+      <tr><td><code class="inline">ids=[...]</code></td><td>可选参数：给每条用例起名。第 8 课详细讲。</td></tr>
+      <tr><td>测试方法参数</td><td>方法签名里也要写同名参数 <code class="inline">test_case</code>，否则 pytest 找不到。</td></tr>
+    </table>
+    <div class="codebox"><div class="bar"><b>最简示意</b><button onclick="cp(this)">复制</button></div>
+<pre>DATA = [{"x": 1}, {"x": 2}]
+
+@pytest.mark.parametrize("case", DATA)
+def test_demo(case):
+    print(case)
+# pytest 跑两次：第一次 case={"x":1}，第二次 case={"x":2}</pre></div>
+
+    <h3>用例里怎么用这条数据</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · test_login_data_driven.py 第 98-140 行</div>
+      <div class="cw"><span class="n">98</span><span class="c">def test_login_data_driven(self, login_client, captcha_client, test_case):</span><span class="t">三个参数：两个夹具 + 一条数据。pytest 按名字注入。</span></div>
+      <div class="cw"><span class="n">99-106</span><span class="c">    test_id = test_case["id"]; ...</span><span class="t">从字典取字段。<code class="inline">test_case.get("expected_msg")</code> 是安全取法：没有就返回 None。</span></div>
+      <div class="cw"><span class="n">109</span><span class="c">    code = self.CORRECT_CAPTCHA if code_type == "correct" else "9999"</span><span class="t"><em>三元表达式</em>：条件成立取左边，否则取右边。等价于 if/else 简写。</span></div>
+      <div class="cw"><span class="n">117-122</span><span class="c">    response = login_client.login(username=..., password=..., uuid=..., code=...)</span><span class="t">关键字参数调用，顺序可换，读起来清楚。</span></div>
+      <div class="cw"><span class="n">128-129</span><span class="c">    assert data["code"] == expected_code, f"用例{test_id}失败：..."</span><span class="t">失败时带用例编号和实际值，立刻定位是哪条数据挂了。</span></div>
+      <div class="cw"><span class="n">135-138</span><span class="c">    if check_token: assert "token" in data; ...</span><span class="t">只对成功用例校验令牌。失败用例本来就没有 token。</span></div>
+    </div>
+    <div class="codebox"><div class="bar"><b>运行</b><button onclick="cp(this)">复制</button></div>
+<pre>.venv\Scripts\python.exe -m pytest -v -s test_2\test_login_data_driven.py</pre></div>
+    <p>报告里会看到 6 条用例，名字类似 <code class="inline">test_login_data_driven[test_case0]</code> 到 <code class="inline">[test_case5]</code>。第 8 课教你怎么改成中文名。</p>
+    <div class="warn"><span class="tag amber">注意</span> 这个文件前半段（第 1-70 行）全是注释掉的旧代码，还引用了已不存在的 <code class="inline">test_2.inits</code>。有效代码从第 71 行开始。注释不影响运行，但建议以后清理。</div>
+    <label class="check"><input type="checkbox" data-lesson="l7"> 我能说清 parametrize 的两个主要参数和 data 目录的作用</label>
+  </section>
+
+  <section class="card" id="l8">
+    <h2>第 8 课 · 两个变量与 **params 拆包</h2>
+    <span class="filetag">test_2/test_look_course.py 第 11-70 行</span>
+    <p class="lead">上一课一个变量 <code class="inline">test_case</code>，这节课升级成两个变量，还用上了 Python 的字典拆包 <code class="inline">**</code>。</p>
+    <div class="goal">这节课结束，你能解释 "desc, params"、ids 列表推导式、**params 等价于什么。</div>
+
+    <h3>数据长什么样</h3>
+    <div class="codebox"><div class="bar"><b>test_look_course.py 第 11-16 行</b><button onclick="cp(this)">复制</button></div>
+<pre>SINGLE_QUERY_CASES = [
+    ("按课程名称查询", {"name": "自动化测试实战课"}),
+    ("按课程学科查询", {"subject": "6"}),
+    ("按适用人群查询", {"applicable_person": "2"}),
+    ("按课程价格查询", {"price": 900}),
+]</pre></div>
+    <p>每个元素是一个<em>元组</em> <code class="inline">(描述, 参数字典)</code>。元组圆括号，列表方括号，字典花括号——三种括号对应三种数据结构。</p>
+
+    <h3>装饰器三个参数逐个讲</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · test_look_course.py 第 19-23 行</div>
+      <div class="cw"><span class="n">20</span><span class="c">"desc, params",</span><span class="t">argnames 是<em>两个变量</em>，逗号分隔。pytest 把元组拆成两份分别赋给 desc 和 params。</span></div>
+      <div class="cw"><span class="n">21</span><span class="c">SINGLE_QUERY_CASES,</span><span class="t">argvalues 是数据源。4 个元组生成 4 条用例。</span></div>
+      <div class="cw"><span class="n">22</span><span class="c">ids=[case[0] for case in SINGLE_QUERY_CASES],</span><span class="t">给每条用例起名。<code class="inline">case[0]</code> 是元组第一项（描述）。列表推导式遍历所有 case 取描述组成新列表，报告里显示中文名。</span></div>
+    </div>
+
+    <h3>**params 到底是什么</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · 第 24-39 行</div>
+      <div class="cw"><span class="n">24</span><span class="c">def test_query_single_condition(self, logged_in_client, desc, params):</span><span class="t">方法参数名必须和 argnames 一致：desc、params。</span></div>
+      <div class="cw"><span class="n">26</span><span class="c">    print(f"\n {desc}")</span><span class="t">打印用例描述，方便看日志。</span></div>
+      <div class="cw"><span class="n">30</span><span class="c">    response = logged_in_client.get_course_list(**params)</span><span class="t"><em>**params</em> 把字典"拆开"变成关键字参数。见下面等价写法。</span></div>
+      <div class="cw"><span class="n">33-38</span><span class="c">    assert response.status_code == 200 / data["code"] == 200 / ...</span><span class="t">分层断言。<code class="inline">len(data.get("rows", [])) &gt; 0</code> 表示至少查到一条；后面是失败消息。</span></div>
+    </div>
+    <div class="note">
+      <b>**params 拆包对照：</b><br>
+      若 <code class="inline">params = {"name": "自动化测试实战课"}</code>，则 <code class="inline">get_course_list(**params)</code> 完全等价于 <code class="inline">get_course_list(name="自动化测试实战课")</code>。<br>
+      若 <code class="inline">params = {"subject": "6", "price": 900}</code>，则等价于 <code class="inline">get_course_list(subject="6", price=900)</code>。<br>
+      一个星号 <code class="inline">*</code> 拆列表/元组（位置参数），两个星号 <code class="inline">**</code> 拆字典（关键字参数）。<br>
+      好处：数据里写什么条件就传什么条件，用例代码不用为每种组合改一遍。
+    </div>
+    <p>第 42-70 行的 <code class="inline">MULTI_QUERY_CASES</code> 和 <code class="inline">test_query_multi_condition</code> 是同一套写法，只是每个字典放两个条件。注释第 57-58 行说明：多个条件是"并且"关系，要同时满足。</p>
+    <div class="codebox"><div class="bar"><b>运行</b><button onclick="cp(this)">复制</button></div>
+<pre>.venv\Scripts\python.exe -m pytest -v -s test_2\test_look_course.py</pre></div>
+    <div class="warn"><span class="tag amber">小提醒</span> 这类查询用例依赖库里已有"自动化测试实战课"等数据。库被清理过后 <code class="inline">len(rows) &gt; 0</code> 会失败。更稳的做法是像第 6 课那样用夹具先造数据再查。</div>
+    <label class="check"><input type="checkbox" data-lesson="l8"> 我能写出 **{"a":1} 等价于什么</label>
+  </section>
+
+  <section class="card" id="l9">
+    <h2>第 9 课 · 合同上传、新增与删除</h2>
+    <span class="filetag">test_2/test_up_contract.py、test_add_contract.py、api/inits.py 第 110-155 行</span>
+    <p class="lead">合同模块是你最关心的部分。这节课按"上传文件 → 新增合同 → 查询验证 → 删除清理"讲完整闭环。</p>
+    <div class="goal">这节课结束，你能跑通合同全流程，并知道怎么让它不再往库里堆垃圾。</div>
+
+    <h3>第一步：上传文件（test_up_contract.py 第 26-41 行）</h3>
+    <div class="walk">
+      <div class="head">逐行讲</div>
+      <div class="cw"><span class="n">27-29</span><span class="c">png = base64.b64decode('iVBORw0KGgo...')</span><span class="t"><em>base64.b64decode</em> 把一串文本还原成二进制。<code class="inline">'iVBOR...'</code> 是一个 1x1 像素 PNG 图片的编码，这样不用在硬盘放图片文件。</span></div>
+      <div class="cw"><span class="n">30</span><span class="c">with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:</span><span class="t"><em>tempfile.NamedTemporaryFile</em> 创建临时文件。<em>suffix='.png'</em> 指定扩展名。<em>delete=False</em> 让文件关闭后不被自动删（上传时还要用）。<em>with ... as</em> 会自动关闭文件。</span></div>
+      <div class="cw"><span class="n">31-32</span><span class="c">    f.write(png); temp_file = f.name</span><span class="t">把图片内容写进去，记下临时文件的完整路径。</span></div>
+      <div class="cw"><span class="n">35</span><span class="c">upload_response = logged_in_client.upload_file(temp_file)</span><span class="t">调 inits.py 第 134 行的上传方法。</span></div>
+      <div class="cw"><span class="n">37</span><span class="c">print("\n服务器原始返回内容：", upload_response.text)</span><span class="t">先打印原始文本调试。<em>response.text</em> 不要求内容是 JSON。</span></div>
+      <div class="cw"><span class="n">38-39</span><span class="c">upload_data = upload_response.json(); assert upload_data["code"] == 200</span><span class="t">确认上传成功。</span></div>
+      <div class="cw"><span class="n">40</span><span class="c">file_name = upload_data["fileName"]</span><span class="t">取出服务器给的文件地址，如 <code class="inline">/profile/upload/2026/09/28/xxx.png</code>。新增合同必须用这个真实值。</span></div>
+      <div class="cw"><span class="n">73</span><span class="c">os.remove(temp_file)</span><span class="t">用例末尾删掉临时图片，不留在硬盘上。</span></div>
+    </div>
+    <span class="filetag">api/inits.py 第 134-155 行 · upload_file 内部</span>
+    <div class="codebox"><div class="bar"><b>关键片段（原文含调试打印，这里只列核心）</b><button onclick="cp(this)">复制</button></div>
+<pre>headers = {
+    "User-Agent": self.headers.get("user-agent", "Mozilla/5.0"),
+    "Authorization": self.headers.get("Authorization", "")
+}
+with open(file_path, 'rb') as f:
+    files = {'file': f}
+    response = self.session.post(url, files=files, headers=headers, timeout=10)</pre></div>
+    <table>
+      <tr><th>写法</th><th>为什么这么写</th></tr>
+      <tr><td><code class="inline">'rb'</code></td><td>r=read 读，b=binary 二进制。图片必须按二进制打开。</td></tr>
+      <tr><td><code class="inline">files={'file': f}</code></td><td>上传文件用 files 参数，requests 自动生成 multipart/form-data。</td></tr>
+      <tr><td><code class="inline">.get("user-agent", "Mozilla/5.0")</code></td><td>字典安全取值：有就取，没有就用默认值。</td></tr>
+      <tr><td>为什么单独造 headers</td><td>上传时<b>不能</b>声明 <code class="inline">Content-Type: application/json</code>，否则和文件的 multipart 格式冲突。所以只挑 User-Agent 和 Authorization 传过去。</td></tr>
+    </table>
+
+    <h3>第二步：新增合同（test_up_contract.py 第 43-60 行）</h3>
+    <div class="walk">
+      <div class="head">逐行讲 · 对照 inits.py 第 110-123 行 add_contract</div>
+      <div class="cw"><span class="n">44</span><span class="c">contract_no = f"HT{int(time.time())}"</span><span class="t">合同编号带时间戳，避免和库里已有重复。</span></div>
+      <div class="cw"><span class="n">45</span><span class="c">phone = f"138{str(int(time.time()))[-8:]}"</span><span class="t">拼成 11 位手机号。<code class="inline">[-8:]</code> 是切片：取字符串最后 8 位。</span></div>
+      <div class="cw"><span class="n">48-56</span><span class="c">response = logged_in_client.add_contract(contract_no=..., phone=..., file_name=file_name, channel="0")</span><span class="t"><em>file_name</em> 用上传返回的真实值（第 40 行），不是写死占位。<em>channel="0"</em> 表示线上活动，见接口文档。</span></div>
+      <div class="cw"><span class="n">57-59</span><span class="c">assert response.status_code == 200; assert data["code"] == 200</span><span class="t">两层断言。</span></div>
+    </div>
+    <p>另一个文件 <code class="inline">test_add_contract.py</code> 是早期版本：第 29 行把 <code class="inline">file_name</code> 写死成 <code class="inline">"/profile/upload/test.png"</code>（占位）。它带 <code class="inline">@pytest.mark.smoke</code> 标记（第 10 行），可用 <code class="inline">-m smoke</code> 单独跑。</p>
+
+    <h3>第三步：查询验证（第 62-70 行）</h3>
+    <div class="codebox"><div class="bar"><b>核心断言</b><button onclick="cp(this)">复制</button></div>
+<pre>list_response = logged_in_client.get_contract_list(phone=phone)
+list_data = list_response.json()
+assert list_data.get("total", 0) >= 1, "新增的合同没查到"
+found = list_data["rows"][0]
+assert found["contractNo"] == contract_no, f"合同编号不对：{found['contractNo']} != {contract_no}"</pre></div>
+    <p><code class="inline">.get("total", 0)</code> 第二个参数是默认值：没有 total 字段时按 0 算。<code class="inline">&gt;= 1</code> 表示至少一条。<code class="inline">rows[0]</code> 取列表第一项。</p>
+
+    <h3>第四步：删除合同（你的项目还缺这一步）</h3>
+    <div class="danger"><span class="tag red">现状</span> <code class="inline">api/inits.py</code> 里<b>没有 delete_contract 方法</b>，所以每次跑合同用例都会新增一条，库里越堆越多。下面按接口文档补上。</div>
+    <p>接口文档（第 11 页）写明：<code class="inline">POST /api/contract/remove</code>，请求头要 Authorization，请求体是 <code class="inline">application/x-www-form-urlencoded</code>，参数 <code class="inline">id</code>（合同 id，必填）。成功返回纯文字"删除成功！"，不是 JSON。</p>
+    <div class="codebox"><div class="bar"><b>追加到 api/inits.py 的 class 里（close 之前）</b><button onclick="cp(this)">复制</button></div>
+<pre>    def find_contract_id(self, contract_no):
+        """按合同编号查回 id（新增接口不返回 id）。"""
+        url = self.base_url + "/api/contract/list"
+        response = self.session.get(
+            url, params={"contractNo": contract_no},
+            headers=self.headers, timeout=10
+        )
+        rows = response.json().get("rows") or []
+        for row in rows:
+            if row.get("contractNo") == contract_no:
+                return row.get("id")
+        return None
+
+    def delete_contract(self, contract_id):
+        """删除合同：POST + 表单参数 id。"""
+        url = self.base_url + "/api/contract/remove"
+        return self.session.post(
+            url, data={"id": str(contract_id)},
+            headers=self.headers, timeout=10
+        )</pre></div>
+    <table>
+      <tr><th>要点</th><th>解释</th></tr>
+      <tr><td><code class="inline">data={"id": ...}</code></td><td>文档要求表单格式，所以用 data=，不是 json=。</td></tr>
+      <tr><td><code class="inline">str(contract_id)</code></td><td>文档示例里 id 是长数字，Python 里可能是 int。转字符串更稳。</td></tr>
+      <tr><td>返回纯文字</td><td>断言时用 <code class="inline">response.text</code>，不要 <code class="inline">response.json()</code>，否则 JSONDecodeError。</td></tr>
+    </table>
+
+    <h3>第五步：用 yield 夹具实现"用完就删"</h3>
+    <p>把 <code class="inline">created_course_id</code> 改造成会清理的版本，并加一个合同夹具。追加到 <code class="inline">test_2/conftest.py</code>：</p>
+    <div class="codebox"><div class="bar"><b>conftest.py 追加</b><button onclick="cp(this)">复制</button></div>
+<pre>@pytest.fixture(scope="function")
+def new_contract(logged_in_client, created_course_id):
+    """造一门课 + 一个合同，用例结束后删掉合同。"""
+    contract_no = f"HT{int(time.time())}"
+    course_id = created_course_id
+    response = logged_in_client.add_contract(
+        contract_no, "13612341888", "测试客户", "6",
+        course_id, "/profile/upload/test.png", "0"
+    )
+    assert response.json()["code"] == 200
+
+    contract_id = logged_in_client.find_contract_id(contract_no)
+    assert contract_id is not None, "新增合同后没查到"
+
+    yield contract_id, contract_no
+
+    result = logged_in_client.delete_contract(contract_id)
+    print(f"合同删除返回：{result.text}")</pre></div>
+    <table>
+      <tr><th>写法</th><th>作用与场景</th></tr>
+      <tr><td><code class="inline">yield contract_id, contract_no</code></td><td>一次交出两个值，用例里用 <code class="inline">contract_id, contract_no = new_contract</code> 接收。</td></tr>
+      <tr><td>yield 之后的代码</td><td>用例结束（通过或失败）都执行。这就是"自动清理"，库里不再留垃圾。</td></tr>
+      <tr><td><code class="inline">assert ... is not None</code></td><td>查不到 id 就直接失败，避免后面拿 None 去删。</td></tr>
+    </table>
+    <div class="codebox"><div class="bar"><b>用新夹具的用例（可加到 test_up_contract.py）</b><button onclick="cp(this)">复制</button></div>
+<pre>def test_contract_cleanup(logged_in_client, new_contract):
+    contract_id, contract_no = new_contract
+    detail = logged_in_client.get_contract_list(phone="13612341888").json()
+    rows = detail.get("rows") or []
+    assert any(r.get("contractNo") == contract_no for r in rows)
+    print("用例结束会自动删除合同", contract_id)</pre></div>
+    <p><code class="inline">any(... for r in rows)</code> 是内置函数 any 加生成器：只要有一个满足条件就返回 True。</p>
+    <div class="warn"><span class="tag amber">待你验证</span> 新增/上传/删除合同这三条写操作我没有替你往库里真发，避免又制造垃圾。上面的删除方法和夹具是按接口文档写出来的，需要你跑一次确认；跑之前先看查询接口能不能查到对应合同。</div>
+    <label class="check"><input type="checkbox" data-lesson="l9"> 我知道合同删除是 POST+data，返回纯文本</label>
+  </section>
+
+  <section class="card" id="l10">
+    <h2>第 10 课 · 鉴权与请求头深入</h2>
+    <p class="lead">把散落在各课里的鉴权知识收在一起，以后遇到 401 就知道往哪查。</p>
+
+    <h3>鉴权链路一图看懂</h3>
+    <div class="tree">1. GET /api/captchaImage   → 拿 uuid（验证码答案固定 "2"）
+2. POST /api/login          → 带 username/password/code/uuid，返回 token
+3. set_token(token)         → headers["Authorization"] = f"Bearer {token}"
+4. 之后每个请求带 headers=self.headers
+   → 服务器看到 Authorization: Bearer xxx，确认身份
+   → 不带或失效就返回 401</div>
+
+    <h3>常见鉴权问题对照</h3>
+    <table>
+      <tr><th>现象</th><th>原因</th><th>检查哪里</th></tr>
+      <tr><td>HTTP 401，msg 含"认证失败"</td><td>没带 token 或 token 过期</td><td>是否先跑了 logged_in_client；set_token 是否被调用</td></tr>
+      <tr><td>HTTP 405</td><td>没带 User-Agent</td><td>inits.py 第 10-13 行的 headers 是否传进请求</td></tr>
+      <tr><td>token 是 None</td><td>登录失败，没进 if 分支</td><td>inits.py 第 30 行后打印 data 看 msg</td></tr>
+      <tr><td>上传文件 401</td><td>upload_file 只挑了 Authorization，没拿到 token</td><td>inits.py 第 141 行 .get("Authorization", "") 是不是空</td></tr>
+    </table>
+
+    <h3>请求头里几个常见键</h3>
+    <table>
+      <tr><th>键</th><th>值示例</th><th>作用</th></tr>
+      <tr><td><code class="inline">User-Agent</code></td><td>Mozilla/5.0 ...</td><td>表明客户端身份；本环境不带会 405</td></tr>
+      <tr><td><code class="inline">Content-Type</code></td><td>application/json</td><td>声明请求体格式；上传文件时要去掉</td></tr>
+      <tr><td><code class="inline">Authorization</code></td><td>Bearer eyJ...</td><td>携带登录凭证</td></tr>
+      <tr><td><code class="inline">Accept</code></td><td>application/json</td><td>希望服务器返回什么格式，本项目没写</td></tr>
+    </table>
+    <div class="note"><b>大小写问题：</b>你项目里同时出现 <code class="inline">"user-agent"</code>（inits.py 第 11 行）和 <code class="inline">"User-Agent"</code>（第 140 行）。HTTP 头不区分大小写，都有效。但 <code class="inline">self.headers.get("user-agent")</code> 必须和存入时的键一致才能取到值——这里恰好都是小写，所以能取到。写新代码时统一大小写更省心。</div>
+    <label class="check"><input type="checkbox" data-lesson="l10"> 我知道 401 和 405 分别该查什么</label>
+  </section>
+
+  <section class="card" id="l11">
+    <h2>第 11 课 · 查漏补缺（项目里没用但应该会）</h2>
+    <p class="lead">这些是你现有 py 文件没覆盖、但自动化测试里很常用的东西。按需要取用，不必一次全学。</p>
+
+    <h3>1. pytest 常用命令</h3>
+    <table>
+      <tr><th>命令</th><th>作用</th></tr>
+      <tr><td><code class="inline">-v</code></td><td>verbose，显示每条用例名字和结果</td></tr>
+      <tr><td><code class="inline">-s</code></td><td>显示 print 输出（默认会被 pytest 捕获）</td></tr>
+      <tr><td><code class="inline">-k "login"</code></td><td>只跑名字里含 login 的用例</td></tr>
+      <tr><td><code class="inline">-m smoke</code></td><td>只跑打了 <code class="inline">@pytest.mark.smoke</code> 标记的用例</td></tr>
+      <tr><td><code class="inline">--maxfail=1</code></td><td>失败一条就停，方便排查</td></tr>
+      <tr><td><code class="inline">-q</code></td><td>quiet，只显示简要结果</td></tr>
+      <tr><td><code class="inline">--tb=short</code></td><td>缩短失败堆栈，只看关键行</td></tr>
+    </table>
+    <p>自定义标记要在 <code class="inline">pytest.ini</code> 里注册，否则会有警告：</p>
+    <div class="codebox"><div class="bar"><b>pytest.ini（放在项目根目录）</b><button onclick="cp(this)">复制</button></div>
+<pre>[pytest]
+testpaths = test_2
+markers =
+    smoke: 冒烟测试，核心流程</pre></div>
+
+    <h3>2. 跳过与预期失败</h3>
+    <div class="codebox"><div class="bar"><b>常用装饰器</b><button onclick="cp(this)">复制</button></div>
+<pre>@pytest.mark.skip(reason="接口还没上线")
+def test_not_ready():
+    pass
+
+@pytest.mark.xfail(reason="已知缺陷，等修复")
+def test_known_bug():
+    assert False</pre></div>
+    <p><code class="inline">skip</code> 完全不执行；<code class="inline">xfail</code> 会执行，失败被记为"预期失败"，不算测试失败。</p>
+
+    <h3>3. fixture 的 scope</h3>
+    <table>
+      <tr><th>scope</th><th>生命周期</th><th>适合场景</th></tr>
+      <tr><td><code class="inline">function</code></td><td>每条用例一次（你项目的默认值）</td><td>验证码、登录、造数据</td></tr>
+      <tr><td><code class="inline">class</code></td><td>每个测试类一次</td><td>同一类用例共享客户端</td></tr>
+      <tr><td><code class="inline">module</code></td><td>每个文件一次</td><td>只读的公共配置</td></tr>
+      <tr><td><code class="inline">session</code></td><td>整次运行一次</td><td>只登录一次的令牌（注意过期风险）</td></tr>
+    </table>
+
+    <h3>4. 断言与取值技巧</h3>
+    <table>
+      <tr><th>写法</th><th>说明</th></tr>
+      <tr><td><code class="inline">assert x in y</code></td><td>x 在 y 里（字符串、列表、字典键都可以）</td></tr>
+      <tr><td><code class="inline">assert x is None / is not None</code></td><td>判断空对象，比 <code class="inline">== None</code> 规范</td></tr>
+      <tr><td><code class="inline">assert x.startswith("...")</code></td><td>字符串以什么开头（第 2 课讲过 Bearer）</td></tr>
+      <tr><td><code class="inline">dict.get(k, default)</code></td><td>安全取值，没有就给默认值</td></tr>
+      <tr><td><code class="inline">any(...) / all(...)</code></td><td>任一满足 / 全部满足</td></tr>
+      <tr><td><code class="inline">pytest.fail("原因")</code></td><td>主动让用例失败并给原因</td></tr>
+    </table>
+
+    <h3>5. 读 YAML 数据（你项目里有两个 yaml 文件但还没用）</h3>
+    <p>yaml 文件比 Python 列表更像配置文件。你的 <code class="inline">data/login_data.yaml</code> 里写了 <code class="inline">password: ${PASSWORD}</code> 占位符，意图是运行时替换。要读它需要额外装 PyYAML：</p>
+    <div class="codebox"><div class="bar"><b>安装（在项目根目录执行）</b><button onclick="cp(this)">复制</button></div>
+<pre>.venv\Scripts\python.exe -m pip install pyyaml</pre></div>
+    <div class="codebox"><div class="bar"><b>读取示例</b><button onclick="cp(this)">复制</button></div>
+<pre>import yaml
+
+with open("data/login_data.yaml", encoding="utf-8") as f:
+    data = yaml.safe_load(f)
+cases = data["login_test_data"]
+print(cases[0]["desc"])</pre></div>
+    <p><code class="inline">yaml.safe_load</code> 把 YAML 文本转成 Python 字典/列表。替换 <code class="inline">${PASSWORD}</code> 可用字符串的 <code class="inline">.replace("${PASSWORD}", PASSWORD)</code>。目前你的用例用的是 Python 列表版本，yaml 只是备选方案，不急着切。</p>
+
+    <h3>6. 失败时怎么排查</h3>
+    <ol class="steps">
+      <li>先看报错最后几行，找到 <code class="inline">E</code> 开头那一行（断言失败的真实原因）。</li>
+      <li>看"哪个文件第几行"，对照本教程的文件位置表。</li>
+      <li>在断言前加 <code class="inline">print("实际返回:", data)</code>，重跑看真实值。</li>
+      <li>HTTP 层问题看 status_code；业务层问题看 data["code"] 和 msg；数据层问题查回来验证。</li>
+    </ol>
+    <label class="check"><input type="checkbox" data-lesson="l11"> 我知道 skip / xfail / -m / -k 分别怎么用</label>
+  </section>
+
+  <section class="card" id="api">
+    <h2>接口速查（来自客达天下 PDF）</h2>
+    <p class="lead">地址统一 <code class="inline">https://kdtx-test.itheima.net</code>。文档写 http，实测会 301 跳转；所有请求带 User-Agent，除验证码外带 Authorization。</p>
+    <table>
+      <tr><th>接口</th><th>方法</th><th>你项目里的方法</th><th>要点</th></tr>
+      <tr><td>/api/captchaImage</td><td>GET</td><td>get_captcha（16）</td><td>返回 uuid；答案固定 "2"</td></tr>
+      <tr><td>/api/login</td><td>POST</td><td>login（21）</td><td>成功返回 token</td></tr>
+      <tr><td>/api/clues/course</td><td>POST</td><td>add_course（37）</td><td>applicablePerson 注意大小写</td></tr>
+      <tr><td>/api/clues/course/list</td><td>GET</td><td>get_course_list（57）</td><td>返回 rows / total</td></tr>
+      <tr><td>/api/clues/course</td><td>PUT</td><td>update_course（80）</td><td>body 里必须带 id</td></tr>
+      <tr><td>/api/clues/course/:id</td><td>GET</td><td>get_course_by_id（104）</td><td>id 拼在网址里</td></tr>
+      <tr><td>/api/common/upload</td><td>POST</td><td>upload_file（134）</td><td>files=，返回 fileName</td></tr>
+      <tr><td>/api/contract</td><td>POST</td><td>add_contract（110）</td><td>fileName 用上传返回的</td></tr>
+      <tr><td>/api/contract/list</td><td>GET</td><td>get_contract_list（125）</td><td>可按 phone 查</td></tr>
+      <tr><td>/api/contract/remove</td><td>POST</td><td><b>需补 delete_contract</b></td><td>data={"id":...}；返回纯文本</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="errors">
+    <h2>报错对照表</h2>
+    <table>
+      <tr><th>报错</th><th>原因</th><th>怎么修</th></tr>
+      <tr><td>405 + JSONDecodeError</td><td>没带 User-Agent</td><td>检查 headers 是否传进请求</td></tr>
+      <tr><td>401 认证失败</td><td>没带/失效 token</td><td>先登录，确认 set_token 已调用</td></tr>
+      <tr><td>KeyError: 'xxx'</td><td>返回里没这个键</td><td>先 print(response.json()) 看结构</td></tr>
+      <tr><td>JSONDecodeError</td><td>返回不是 JSON</td><td>改用 response.text（删除合同就是）</td></tr>
+      <tr><td>fixture 'x' not found</td><td>夹具名拼错或文件位置不对</td><td>检查 conftest.py 与参数名</td></tr>
+      <tr><td>ModuleNotFoundError: No module named 'api'</td><td>不在项目根目录运行</td><td>先 cd 到 F:\python\PythonProject1</td></tr>
+      <tr><td>'pytest' 不是内部或外部命令</td><td>pytest 没进 PATH</td><td>用 python -m pytest</td></tr>
+      <tr><td>验证码已失效</td><td>uuid 被复用</td><td>每条用例重新取验证码</td></tr>
+      <tr><td>用例没执行</td><td>命名不符合规则</td><td>test_ 开头 / Test 开头</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="files">
+    <h2>你的文件对照表</h2>
+    <table>
+      <tr><th>文件</th><th>现在的状态</th><th>建议</th></tr>
+      <tr><td>api/inits.py</td><td>11 个方法齐全，缺删除合同</td><td>补 find_contract_id / delete_contract</td></tr>
+      <tr><td>test_2/conftest.py</td><td>created_course_id 只建不删</td><td>改 return 为 yield，加清理；或加 new_contract 夹具</td></tr>
+      <tr><td>test_2/test_01.py</td><td>前 73 行有效，后面全是注释旧稿</td><td>注释可清理；可加 startswith 断言</td></tr>
+      <tr><td>test_2/test_login_data_driven.py</td><td>前 70 行注释旧代码，有效从 71 行</td><td>注释可清理</td></tr>
+      <tr><td>test_2/test_look_course.py</td><td>**params 的好例子</td><td>数据依赖库里已有课程，建议改夹具造数据</td></tr>
+      <tr><td>test_2/test_up_contract.py</td><td>上传+新增+查询齐全</td><td>按第 9 课补删除闭环</td></tr>
+      <tr><td>test_2/test_add_contract.py</td><td>fileName 占位，带 smoke 标记</td><td>可作为简化版保留</td></tr>
+      <tr><td>data/*.yaml</td><td>文件在，代码未读取</td><td>第 11 课给了 PyYAML 读法，暂不必切</td></tr>
+      <tr><td>test_pys/pythontest.py</td><td>有 headerss 未定义等 bug</td><td>弃用，别照它学</td></tr>
+    </table>
+    <div class="danger"><b>库里已有垃圾的处理：</b>教程不替你批量删除。任何批量删除都不可逆，应先查询、打印清单、你确认范围后再执行。从第 9 课起，新用例自带清理，就不会再增加垃圾。</div>
+  </section>
+
+  <section class="card" id="words">
+    <h2>英文单词表（按出现频率）</h2>
+    <table>
+      <tr><th>单词</th><th>意思</th><th>你项目里的例子</th></tr>
+      <tr><td>import / from</td><td>导入 / 从哪拿</td><td><code class="inline">from api.inits import Apiclient</code></td></tr>
+      <tr><td>def / class</td><td>定义函数 / 类</td><td>inits.py 第 4、8 行</td></tr>
+      <tr><td>self</td><td>对象自己</td><td>所有方法第一个参数</td></tr>
+      <tr><td>return / yield</td><td>返回 / 交出（可分两段执行）</td><td>inits.py 第 19 行；conftest.py 第 10 行</td></tr>
+      <tr><td>assert</td><td>断言</td><td>test_01.py 第 43 行起</td></tr>
+      <tr><td>fixture</td><td>夹具</td><td>conftest.py 所有函数</td></tr>
+      <tr><td>parametrize</td><td>参数化</td><td>test_login_data_driven.py 第 97 行</td></tr>
+      <tr><td>params / json / data / files</td><td>查询参数 / JSON 体 / 表单体 / 文件</td><td>inits.py 第 77、30、149 行</td></tr>
+      <tr><td>headers</td><td>请求头</td><td>inits.py 第 10 行</td></tr>
+      <tr><td>token / Bearer</td><td>令牌 / 凭证类型</td><td>inits.py 第 33-35 行</td></tr>
+      <tr><td>startswith</td><td>以……开头</td><td>第 2 课补充示例</td></tr>
+      <tr><td>get / post / put</td><td>取 / 提交 / 修改</td><td>inits.py 各方法</td></tr>
+      <tr><td>status_code</td><td>HTTP 状态码</td><td>conftest.py 第 19 行</td></tr>
+      <tr><td>scope</td><td>作用范围</td><td>conftest.py 第 7 行</td></tr>
+      <tr><td>ids</td><td>用例编号</td><td>test_look_course.py 第 22 行</td></tr>
+      <tr><td>with / open</td><td>上下文管理 / 打开文件</td><td>inits.py 第 147 行</td></tr>
+      <tr><td>tempfile / base64</td><td>临时文件 / 编码转换</td><td>test_up_contract.py 第 27-30 行</td></tr>
+      <tr><td>time.time()</td><td>时间戳</td><td>conftest.py 第 55 行</td></tr>
+      <tr><td>f-string</td><td>格式化字符串</td><td>inits.py 第 35、106 行</td></tr>
+      <tr><td>切片 [:20] / [-8:]</td><td>取前 20 位 / 取后 8 位</td><td>conftest.py 第 48 行；test_up_contract.py 第 45 行</td></tr>
+    </table>
+  </section>
+
+  <div class="footer">按自己的节奏来。敲错了就改，跑通了就往前。<br>教程文件与你的项目放在同一个目录，随时可以打开查。</div>
+</main>
+</div>
+
+<script>
+function cp(btn){
+  var pre = btn.closest('.codebox').querySelector('pre');
+  var text = pre.innerText;
+  var done = function(){ var old=btn.textContent; btn.textContent='已复制'; setTimeout(function(){btn.textContent=old;},1200); };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done, function(){fallback(text,done);});
+  }else{ fallback(text,done); }
+}
+function fallback(text,done){
+  var ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');done();}catch(e){}
+  document.body.removeChild(ta);
+}
+function save(){
+  var boxes=[].slice.call(document.querySelectorAll('.check input'));
+  var state={};
+  boxes.forEach(function(b){ state[b.dataset.lesson]=b.checked; });
+  try{ localStorage.setItem('pytest_tutorial_progress', JSON.stringify(state)); }catch(e){}
+  var n=boxes.filter(function(b){return b.checked;}).length;
+  document.getElementById('ptext').textContent='已完成 '+n+' / '+boxes.length+' 课';
+  document.getElementById('pbar').style.width=(n/boxes.length*100)+'%';
+}
+function load(){
+  var state={};
+  try{ state=JSON.parse(localStorage.getItem('pytest_tutorial_progress')||'{}'); }catch(e){}
+  document.querySelectorAll('.check input').forEach(function(b){
+    b.checked=!!state[b.dataset.lesson];
+    b.addEventListener('change',save);
+  });
+  save();
+}
+load();
+var links=[].slice.call(document.querySelectorAll('nav a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));}).filter(Boolean);
+function highlight(){
+  var pos=window.scrollY+120, cur=secs[0];
+  secs.forEach(function(s){ if(s.offsetTop<=pos) cur=s; });
+  links.forEach(function(a){ a.classList.toggle('active', cur && a.getAttribute('href')==='#'+cur.id); });
+}
+window.addEventListener('scroll',highlight);
+highlight();
+</script>
+</body>
+</html>
